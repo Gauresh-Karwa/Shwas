@@ -2,6 +2,7 @@
 .env
 *.env
 backend/.env
+!.env.example
 
 # Python
 __pycache__/
@@ -67,3 +68,25 @@ backend/data/community_photos/
 
 # Alert subscriptions hold phone numbers: never commit
 backend/data/
+
+# Generated logs and collection/audit outputs stay local.
+*.log
+/backend/reports/*
+
+# Source receipts consumed by imports, quality selection and restore tools.
+!/backend/reports/cpcb_reconciliation.json
+!/backend/reports/*_cpcb_reconciliation.json
+!/backend/reports/data_readiness.json
+!/backend/reports/mumbai_data_completion.json
+!/backend/reports/normalization.json
+!/backend/reports/station_downloads.json
+!/backend/reports/station_sensor_map.csv
+!/backend/reports/source_audit/
+/backend/reports/source_audit/*
+!/backend/reports/source_audit/latest_audit.json
+!/backend/reports/source_audit/openaq_locations.json
+
+# Small, reproducible model comparison evidence linked from the README.
+!/backend/reports/architecture_review.json
+!/backend/reports/model_evaluation.json
+!/backend/reports/kurla_partial_hour_holdout.json

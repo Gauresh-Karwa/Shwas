@@ -1,0 +1,214 @@
+{
+  "production": {
+    "checkpoint": "backend/models/production.pkl",
+    "checkpoint_sha256": "93ef396073e7d09050410ce21100ae3d4685e3fdc6d59f50e9877f5e7f95ded9",
+    "source": "Embedded summary.aqi_comparison; retrospective November comparison.",
+    "unit": "AQI points",
+    "scores": [
+      {
+        "model": "tree_core",
+        "n": 2346,
+        "mae": 9.982097186700766,
+        "rmse": 16.453219742582245,
+        "bias": -7.8738277919863595
+      },
+      {
+        "model": "tree_geo",
+        "n": 2346,
+        "mae": 10.251065643648763,
+        "rmse": 16.84381136336642,
+        "bias": -8.357630008525149
+      },
+      {
+        "model": "tree_weather",
+        "n": 2346,
+        "mae": 10.623188405797102,
+        "rmse": 17.51051322252672,
+        "bias": -9.045183290707588
+      },
+      {
+        "model": "bigru",
+        "n": 2346,
+        "mae": 9.44927536231884,
+        "rmse": 16.394226834065275,
+        "bias": 1.0699062233589087
+      },
+      {
+        "model": "sarimax",
+        "n": 2346,
+        "mae": 9.404092071611252,
+        "rmse": 14.845926529754019,
+        "bias": -3.7681159420289854
+      },
+      {
+        "model": "tree_bigru_blend",
+        "n": 2346,
+        "mae": 8.060528559249788,
+        "rmse": 12.33919586017271,
+        "bias": -4.5481670929241265
+      },
+      {
+        "model": "tree_sarimax_blend",
+        "n": 2346,
+        "mae": 7.9778346121057115,
+        "rmse": 12.89507793513136,
+        "bias": -6.722932651321398
+      }
+    ],
+    "scope": "Individual candidate scores, not an independently evaluated score of the deployed routing policy.",
+    "r2": null,
+    "classification_accuracy": null
+  },
+  "architecture_experiment": {
+    "source": "backend/reports/architecture_review.json",
+    "source_sha256": "cdf8afdde8108493007ec1a6e29532829c98b493966a2278748ee2b9069018a1",
+    "protocol": {
+      "pollutant": "pm25",
+      "unit": "ug/m3",
+      "horizon_hours": 6,
+      "stations": [
+        1,
+        2,
+        9,
+        12
+      ],
+      "train_target_end_utc": "2026-11-20 18:30:00",
+      "validation_target_end_utc": "2026-11-23 18:30:00",
+      "test_target_end_utc": "2026-11-27 18:30:00",
+      "epochs_max": 16,
+      "seed": 42,
+      "normalisation": "Training lag values only; missing values have a separate mask. Targets are never imputed.",
+      "selection": "Validation MAE only; test scores do not select the winner. No production model is changed.",
+      "donor_masking": "Target station excluded; donor values available at issue time, at most three hours old."
+    },
+    "samples": {
+      "train": 151,
+      "validation": 33,
+      "test": 43,
+      "paired_test": 41
+    },
+    "selected_on_validation": "tree_lags_coordinates",
+    "scores": [
+      {
+        "model": "persistence",
+        "validation_mae": 18.265758514404297,
+        "test_mae": 22.07658576965332,
+        "test_rmse": 33.00437545776367,
+        "test_bias": 3.8448784351348877,
+        "test_r2": 0.2542136623287664,
+        "paired_test_cases": 41
+      },
+      {
+        "model": "daily_seasonal_persistence",
+        "validation_mae": 16.458181381225586,
+        "test_mae": 22.224388122558594,
+        "test_rmse": 42.85172653198242,
+        "test_bias": 0.0048790909349918365,
+        "test_r2": -0.25721075452981745,
+        "paired_test_cases": 41
+      },
+      {
+        "model": "tree_lags",
+        "validation_mae": 14.255562797724956,
+        "test_mae": 18.717085891536545,
+        "test_rmse": 35.41029277134245,
+        "test_bias": -3.0490819532557074,
+        "test_r2": 0.14151948734123676,
+        "paired_test_cases": 41
+      },
+      {
+        "model": "tree_lags_coordinates",
+        "validation_mae": 14.046881849350552,
+        "test_mae": 18.701135449503294,
+        "test_rmse": 35.234543410637414,
+        "test_bias": -3.0694528898725117,
+        "test_r2": 0.15002001008541832,
+        "paired_test_cases": 41
+      },
+      {
+        "model": "dnn_attention",
+        "validation_mae": 15.827591896057129,
+        "test_mae": 20.63273048400879,
+        "test_rmse": 35.39711380004883,
+        "test_bias": -0.339077353477478,
+        "test_r2": 0.14215851704316773,
+        "paired_test_cases": 41
+      },
+      {
+        "model": "gru",
+        "validation_mae": 15.215239524841309,
+        "test_mae": 19.755870819091797,
+        "test_rmse": 31.945722579956055,
+        "test_bias": -0.40354546904563904,
+        "test_r2": 0.3012902615793468,
+        "paired_test_cases": 41
+      },
+      {
+        "model": "bigru",
+        "validation_mae": 15.080944061279297,
+        "test_mae": 19.315786361694336,
+        "test_rmse": 31.17923355102539,
+        "test_bias": -0.8217247724533081,
+        "test_r2": 0.33441688903501976,
+        "paired_test_cases": 41
+      },
+      {
+        "model": "lstm",
+        "validation_mae": 15.451976776123047,
+        "test_mae": 19.789745330810547,
+        "test_rmse": 32.46803665161133,
+        "test_bias": -1.3549784421920776,
+        "test_r2": 0.27825550184308345,
+        "paired_test_cases": 41
+      },
+      {
+        "model": "transformer",
+        "validation_mae": 15.964357376098633,
+        "test_mae": 20.137231826782227,
+        "test_rmse": 36.004425048828125,
+        "test_bias": -2.308244228363037,
+        "test_r2": 0.11246965176788937,
+        "paired_test_cases": 41
+      },
+      {
+        "model": "masked_donor_gnn",
+        "validation_mae": 14.493727684020996,
+        "test_mae": 20.76593589782715,
+        "test_rmse": 34.4297981262207,
+        "test_bias": 1.7712986469268799,
+        "test_r2": 0.18840308427575325,
+        "paired_test_cases": 41
+      },
+      {
+        "model": "masked_donor_gnn_no_distance",
+        "validation_mae": 15.739056587219238,
+        "test_mae": 21.245071411132812,
+        "test_rmse": 32.605369567871094,
+        "test_bias": 1.598246455192566,
+        "test_r2": 0.27213685087347717,
+        "paired_test_cases": 41
+      },
+      {
+        "model": "arima_100",
+        "validation_mae": 17.76045362849159,
+        "test_mae": 22.60991073409197,
+        "test_rmse": 32.266228398122244,
+        "test_bias": 7.6594123895125845,
+        "test_r2": 0.2871998062349387,
+        "paired_test_cases": 41
+      },
+      {
+        "model": "sarima_daily",
+        "validation_mae": 14.11453673459889,
+        "test_mae": 19.559553857981467,
+        "test_rmse": 31.037976158684796,
+        "test_bias": 6.256788839459338,
+        "test_r2": 0.3404340984788079,
+        "paired_test_cases": 41
+      }
+    ],
+    "r2_method": "1 - sum((prediction-actual)^2)/sum((actual-mean(actual))^2), on 41 common finite saved test cases.",
+    "classification_accuracy": null,
+    "production_changed": false
+  }
+}
