@@ -2,11 +2,11 @@
 
 **Air-quality information and ward action planning for Mumbai.**
 
-Shwas brings dated monitor readings, pollutant forecasts, community reports and ward-office workflows into one application. Residents can understand their area; officers can turn inspection evidence into reviewed field work.
+Shwas displays dated monitor readings, pollutant forecasts and community reports. Its ward-office workspace stores inspection evidence, resources, plans, approvals and completion records.
 
-**24 wards ? 7 pollutants ? forecasts up to 24 hours**
+**24 wards | 7 supported pollutants | forecasts up to 24 hours when input gates pass**
 
-[Features](#features) ? [Architecture](#architecture) ? [Models and results](#models-and-results) ? [Run locally](#run-locally) ? [Project structure](#project-structure)
+[Features](#features) | [Architecture](#architecture) | [Models and results](#models-and-results) | [Run locally](#run-locally) | [Project structure](#project-structure)
 
 ## Demo
 
@@ -25,14 +25,14 @@ Shwas brings dated monitor readings, pollutant forecasts, community reports and 
 | Inspection layers | Sensor-survey candidates, mapped waste sites and NASA thermal observations with acquisition dates. |
 | Personal updates | Ward-based WhatsApp message preparation; automatic delivery requires a configured messaging provider. |
 
-### What makes Shwas useful
+### Implemented design choices
 
-| Challenge | Shwas approach |
+| Implemented behaviour | Source |
 | --- | --- |
-| One forecasting method may not suit every pollutant or horizon. | Development-ranked model routes select among tree, statistical and sequence candidates. |
-| A number without context can be misleading. | Source, timestamp, units and quality status accompany readings; observations, estimates and forecasts remain distinct. |
-| Air-quality information needs an operational follow-through. | The ward workspace connects evidence review to resource planning, approvals and recorded field outcomes. |
-| Collection can fail independently of the website. | Automatic polling, bounded retries, worker recovery and station/pollutant freshness monitoring. |
+| Frozen pollutant/horizon routes and ranked model fallback. | [Forecast service](backend/app/expanded_service.py), [deployed candidates](backend/app/deployment.py) |
+| Dated readings with source, units and quality metadata; separate observation, estimate and forecast outputs. | [Station records](backend/app/services/bulletin.py), [reading provenance](backend/app/services/reading_provenance.py) |
+| Resource records, plan approval, shift events and completion receipts. | [Operations API](backend/app/operations_api.py), [shift workflow](backend/app/services/operations_shift.py) |
+| Automatic polling, bounded retries, worker recovery and station/pollutant freshness summaries. | [Collector](backend/app/services/collection.py), [collection monitoring](backend/app/services/collection_health.py) |
 
 ## Architecture
 
@@ -56,13 +56,13 @@ flowchart TB
 
 ### Existing forecast candidates
 
-The checksum-verified [production checkpoint](backend/models/production.pkl) contains the following temporal candidates. Pollutant/horizon routes are frozen from development scores; the service can fall back through available ranked candidates. Spatial routes use distance-aware donor GNNs for particulate matter and spatial trees for gases; outage comparisons retain a kriging candidate.
+The checksum-verified [production checkpoint](backend/models/production.pkl) contains the following temporal candidates. Pollutant/horizon routes are frozen from development scores; the service can fall back through available ranked candidates. The checkpoint specifies distance-aware donor GNN routes for PM2.5/PM10 and spatial-tree routes for the supported gases. The outage endpoint uses kriging with a decayed station adjustment when its support checks pass.
 
-| Candidate | Inputs / method | AQI MAE ? | AQI RMSE ? |
+| Candidate | Inputs / method | AQI MAE ↓ | AQI RMSE ↓ |
 | --- | --- | ---: | ---: |
-| LightGBM: core | Pollutant lag features | 9.98 | 16.45 |
-| LightGBM: geography | Lag and geographic features | 10.25 | 16.84 |
-| LightGBM: weather | Lag and permitted weather features | 10.62 | 17.51 |
+| LightGBM: core | Lags, rolling statistics, coverage, age and calendar features | 9.98 | 16.45 |
+| LightGBM: geography | Core features, coordinates and observed-neighbour summaries | 10.25 | 16.84 |
+| LightGBM: weather | Geographic features plus availability-gated weather inputs | 10.62 | 17.51 |
 | BiGRU | Bidirectional recurrent sequence model | 9.45 | 16.39 |
 | SARIMAX | Statistical model with daily seasonality | 9.40 | 14.85 |
 | LightGBM + BiGRU | Tree/sequence blend | 8.06 | **12.34** |
@@ -72,14 +72,14 @@ These are **individual candidate scores on 2,346 cases each**, from the checkpoi
 
 ![MAE and RMSE for the seven saved Shwas forecast candidates](.github/assets/model-evaluation.svg)
 
-### Research comparison and R?
+### Separate research comparison and R²
 
-A separate experiment compares **six-hour PM2.5 forecasts** at four stations: 151 training, 33 validation and 43 test cases, including **41 common test cases** across all 13 candidates. Training, validation and test targets end on 20, 23 and 27 November 2026 respectively. Model selection uses validation MAE only; targets are never imputed.
+A saved experiment compares **six-hour PM2.5 forecasts** at four stations: 151 training, 33 validation and 43 test cases, including **41 common test cases** across all 13 candidates. Training, validation and test target cutoffs are 20, 23 and 27 November 2026 at 18:30 UTC respectively. Model selection uses validation MAE only; targets are never imputed. This uses previously examined November data and is separate from the deployed checkpoint's AQI comparison.
 
 <details>
 <summary>View all 13 candidates and evaluation metrics</summary>
 
-| Candidate | Validation MAE ? | Test MAE ? | Test RMSE ? | Test R? ? |
+| Candidate | Validation MAE ↓ | Test MAE ↓ | Test RMSE ↓ | Test R² ↑ |
 | --- | ---: | ---: | ---: | ---: |
 | Persistence | 18.27 | 22.08 | 33.00 | 0.254 |
 | Daily seasonal persistence | 16.46 | 22.22 | 42.85 | -0.257 |
@@ -95,13 +95,13 @@ A separate experiment compares **six-hour PM2.5 forecasts** at four stations: 15
 | ARIMA(1,0,0) | 17.76 | 22.61 | 32.27 | 0.287 |
 | Daily SARIMA | 14.11 | 19.56 | **31.04** | **0.340** |
 
-MAE/RMSE are in ?g/m?; R? is dimensionless. R? was calculated from the saved predictions on the same 41 common cases using `1 ? SSE/SST`. A negative R? is possible and is retained.
+MAE/RMSE are in µg/m³; R² is dimensionless. R² was calculated from the saved predictions on the same 41 common cases using `1 - SSE/SST`. The negative R² for daily seasonal persistence is retained.
 
 </details>
 
 **Measured improvement:** the validation-selected lag/coordinate tree reduced paired test MAE by **15.29% versus persistence**. Its RMSE was worse than persistence, so this is an MAE improvement on a small historical experiment, not evidence of superiority on every metric. This experiment did not replace production.
 
-**Metrics:** MAE measures average absolute error; RMSE gives larger errors more weight; R? measures fit against the test-set mean. A classification ?accuracy percentage? and production R? are not present in the saved comparison. Concentration and AQI results above are different tasks and must not be compared directly.
+**Metrics:** MAE measures average absolute error; RMSE gives larger errors more weight; R² measures fit against the test-set mean. A classification accuracy percentage and production R² are not present in the saved comparison. Concentration and AQI results above are different tasks and must not be compared directly. These historical scores do not establish today's forecast accuracy.
 
 Evidence: [evaluation summary](backend/reports/model_evaluation.json), [experiment protocol and saved predictions](backend/reports/architecture_review.json), [comparison script](backend/scripts/review_architectures.py).
 
@@ -111,7 +111,7 @@ Evidence: [evaluation summary](backend/reports/model_evaluation.json), [experime
 | --- | --- |
 | OpenAQ | Primary live collection path, with original station/pollutant observation times. |
 | CPCB exports | Imported, reviewed source records and historical validation. An unavailable or semantically unverified API feed is not promoted into concentrations. |
-| Published weather | Forecast context, subject to the existing publication and freshness gates. |
+| Stored Open-Meteo GFS runs | Weather context gated by recorded availability and initialization time. The collector records receipt time; exact provider publication time can remain unverified. |
 | NASA FIRMS and OSM | Dated inspection context and mapped geometry; neither establishes a confirmed burning incident. |
 | BMC boundaries and Census 2011 | Ward geography and dated population context. |
 
@@ -164,26 +164,26 @@ Use `.\Start-Shwas.ps1 -Dev` for development mode and `.\Stop-Shwas.ps1` to stop
 
 ```text
 Shwas-v2/
-??? README.md                  # Project documentation
-??? Setup-Shwas.ps1            # Dependency setup
-??? Start-Shwas.ps1            # Local service launcher
-??? Stop-Shwas.ps1             # Stop managed service trees
-??? .github/assets/            # README evaluation chart
-??? backend/
-?   ??? app/                   # API, forecasting and operations services
-?   ??? config/                # Station registry
-?   ??? models/                # Production checkpoint and checksum
-?   ??? reports/               # Required source receipts and model evidence
-?   ??? scripts/               # Import, collection, validation and research tools
-?   ??? sql/                   # Ordered schema migrations
-?   ??? tests/                 # Backend tests
-?   ??? .env.example           # Credential-free configuration template
-??? frontend/
-    ??? public/data/           # Required geographic data and retained displays
-    ??? src/components/        # Reusable interface components
-    ??? src/pages/             # Resident and ward-office workspaces
-    ??? src/hooks/             # Shared React hooks
-    ??? src/utils/             # API, data and presentation helpers
+|-- README.md                  # Project documentation
+|-- Setup-Shwas.ps1            # Dependency setup
+|-- Start-Shwas.ps1            # Local service launcher
+|-- Stop-Shwas.ps1             # Stop managed service trees
+|-- .github/assets/            # README evaluation chart
+|-- backend/
+|   |-- app/                   # API, forecasting and operations services
+|   |-- config/                # Station registry
+|   |-- models/                # Production checkpoint and checksum
+|   |-- reports/               # Required source receipts and model evidence
+|   |-- scripts/               # Import, collection, validation and research tools
+|   |-- sql/                   # Ordered schema migrations
+|   |-- tests/                 # Backend tests
+|   `-- .env.example           # Credential-free configuration template
+`-- frontend/
+    |-- public/data/           # Required geographic data and retained displays
+    |-- src/components/        # Reusable interface components
+    |-- src/pages/             # Resident and ward-office workspaces
+    |-- src/hooks/             # Shared React hooks
+    `-- src/utils/             # API, data and presentation helpers
 ```
 
 Local datasets (`data/`), runtime files (`.local/`), generated audit outputs, logs, dependencies and builds are ignored. Required source receipts stay versioned because the existing restore and quality-selection tools consume them.
@@ -197,7 +197,7 @@ Local datasets (`data/`), runtime files (`.local/`), generated audit outputs, lo
 | Ward office | `/api/v2/wards`, `/api/v2/operations/*` |
 | Collection | `/api/v2/sources`, `/api/v2/freshness`, `/api/v2/stream` |
 
-Officer operations, manual collection and diagnostic logs require `X-Admin-Token`. Subscription management uses `X-Subscription-Token`. The current shared desk credential is pilot authentication; multi-user government identity management remains future work.
+Officer operations, manual collection and diagnostic logs require `X-Admin-Token`. Subscription management uses `X-Subscription-Token`. Officer access uses a shared pilot desk credential; individual government officer accounts are not implemented.
 
 ```powershell
 # From backend/
@@ -212,4 +212,4 @@ npm run build
 
 To rerun the bounded research comparison from `backend/`, use `.venv/Scripts/python.exe -B scripts/review_architectures.py`. This trains research candidates and writes its report; it does not deploy a model.
 
-**Current validation limits:** the recorded comparisons are retrospective and limited in season/station coverage. Independent spatial and prospective evaluation remain outstanding. Inspection priorities and before/after field reviews do not by themselves establish causal pollution reduction.
+**Evidence limits:** the saved comparisons are retrospective and limited in season/station coverage. They do not establish independent spatial or prospective accuracy. Inspection priorities and before/after field records do not establish causal pollution reduction.
