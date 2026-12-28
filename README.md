@@ -1,6 +1,7 @@
 # Shwas
 
-![Uploading image.png…]()
+<img width="1686" height="884" alt="image" src="https://github.com/user-attachments/assets/afe58644-728a-44c9-849d-5717473e4e10" />
+
 
 **Air-quality information and ward action planning for Mumbai.**
 
