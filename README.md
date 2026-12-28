@@ -1,18 +1,15 @@
 # Shwas
 
+![Uploading image.png…]()
+
 **Air-quality information and ward action planning for Mumbai.**
 
 Shwas displays dated monitor readings, pollutant forecasts and community reports. Its ward-office workspace stores inspection evidence, resources, plans, approvals and completion records.
 
-**24 wards | 7 supported pollutants | forecasts up to 24 hours when input gates pass**
-
-[Features](#features) | [Architecture](#architecture) | [Models and results](#models-and-results) | [Run locally](#run-locally) | [Project structure](#project-structure)
-
 ## Demo
 
-**YouTube walkthrough:** _Add your video link here._
-<!-- Replace the line above with [Watch the Shwas demo](YOUR_YOUTUBE_URL). -->
-
+**YouTube walkthrough:** 
+https://youtu.be/BmjYyVV1h9E
 ## Features
 
 | Workspace | What Shwas provides |
