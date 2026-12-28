@@ -149,12 +149,6 @@ AQI is calculated from qualified rolling pollutant windows. Source gaps can requ
    .\Start-Shwas.ps1 -NoBrowser
    ```
 
-| Service | Local address |
-| --- | --- |
-| Dashboard | http://127.0.0.1:5174 |
-| API documentation | http://127.0.0.1:8001/docs |
-| Readiness | http://127.0.0.1:8001/api/v2/ready |
-| Source monitoring | http://127.0.0.1:8001/api/v2/sources |
 
 Use `.\Start-Shwas.ps1 -Dev` for development mode and `.\Stop-Shwas.ps1` to stop the launcher-managed services. The default launcher builds and serves the frontend bundle. Runtime process settings such as `SHWAS_BACKGROUND_VALIDATION` and `SHWAS_AUTO_RETRAIN` are opt-in environment variables.
 
